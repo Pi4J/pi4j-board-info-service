@@ -4,9 +4,12 @@ import io.swagger.v3.oas.models.ExternalDocumentation;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
+import io.swagger.v3.oas.models.servers.Server;
 import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.List;
 
 /**
  * https://springdoc.org/v2/#migrating-from-springfox
@@ -24,6 +27,9 @@ public class OpenApi {
     @Bean
     public OpenAPI springOpenApi() {
         return new OpenAPI()
+                // Relative URL, so Swagger UI calls the API with the same scheme and host as the page.
+                // A generated URL is http:// behind the HTTPS proxy, which browsers block as mixed content.
+                .servers(List.of(new Server().url("/")))
                 .info(new Info().title("Pi4J API")
                         .description("Information about Raspberry Pi")
                         .version("v0.0.1")
