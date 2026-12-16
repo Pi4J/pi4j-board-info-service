@@ -1,0 +1,41 @@
+# Weekly OpenRewrite run: applies the recipes configured in pom.xml (rewrite-maven-plugin)
+# and opens a pull request with the resulting code changes. Nothing is pushed to main directly.
+name: OpenRewrite
+
+on:
+  schedule:
+    - cron: '0 5 * * 1'   # Mondays 05:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  rewrite:
+    name: Run OpenRewrite recipes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'zulu'
+          cache: maven
+      - name: Run recipes
+        run: mvn -ntp -B org.openrewrite.maven:rewrite-maven-plugin:run
+      - name: Open pull request with the changes
+        uses: peter-evans/create-pull-request@v7
+        with:
+          # A PAT (not GITHUB_TOKEN) so the PR triggers the build workflow; PRs created with
+          # GITHUB_TOKEN do not start other workflows. Falls back to GITHUB_TOKEN if unset.
+          token: ${{ secrets.OPENREWRITE_TOKEN || github.token }}
+          branch: openrewrite/recipes
+          delete-branch: true
+          commit-message: "OpenRewrite: automated code migrations"
+          title: "OpenRewrite: automated code migrations"
+          labels: dependencies, openrewrite
+          body: |
+            Automated run of the OpenRewrite recipes configured in `pom.xml`.
+            Review the diff carefully: recipes change source code, not only versions.
