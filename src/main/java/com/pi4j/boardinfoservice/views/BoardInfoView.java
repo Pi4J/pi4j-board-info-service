@@ -33,7 +33,6 @@ public class BoardInfoView extends VerticalLayout implements HasUrlParameter<Str
 
     private final VerticalLayout holder = new VerticalLayout();
     private final SideNav items = new SideNav();
-    private BoardModel selectedBoard;
 
     public BoardInfoView() {
         setSpacing(false);
@@ -59,11 +58,11 @@ public class BoardInfoView extends VerticalLayout implements HasUrlParameter<Str
 
     @Override
     public void setParameter(BeforeEvent event, @OptionalParameter String parameter) {
-        selectedBoard = Arrays.stream(BoardModel.values())
+        var selectedBoard = Arrays.stream(BoardModel.values())
                 .filter(bm -> bm.name().equalsIgnoreCase(parameter == null ? "" : parameter))
                 .findFirst()
                 .orElse(BoardModel.UNKNOWN);
-        UI.getCurrent().access(() -> showBoard(selectedBoard));
+        showBoard(selectedBoard);
     }
 
     @Override
@@ -76,9 +75,6 @@ public class BoardInfoView extends VerticalLayout implements HasUrlParameter<Str
             for (BoardModel boardModel : listWithoutUnknown) {
                 var item = new SideNavItem(boardModel.getLabel(), "/board-information/" + boardModel.getName());
                 items.addItem(item);
-                if (boardModel == selectedBoard) {
-                    showBoard(boardModel);
-                }
             }
         });
     }
@@ -92,64 +88,61 @@ public class BoardInfoView extends VerticalLayout implements HasUrlParameter<Str
 
         logger.info("Board selected: {}", boardModel.name());
 
-        // Use access to prevent long-running load board on top of the screen
-        UI.getCurrent().access(() -> {
-            holder.add(new H2(boardModel.getLabel()));
+        holder.add(new H2(boardModel.getLabel()));
 
-            var img = new Image("/boards/" + boardModel.name() + ".jpg", boardModel.getLabel());
-            img.setHeight(200, Unit.PIXELS);
-            img.setMaxHeight(350, Unit.PIXELS);
-            holder.add(img);
+        var img = new Image("/boards/" + boardModel.name() + ".jpg", boardModel.getLabel());
+        img.setHeight(200, Unit.PIXELS);
+        img.setMaxHeight(350, Unit.PIXELS);
+        holder.add(img);
 
-            var picturesNote = new Paragraph("Pictures only as illustration, still searching for a complete list of good pictures...");
-            picturesNote.getStyle().set("font-style", "italic");
-            picturesNote.getStyle().set("font-size", "0.8em");
-            holder.add(picturesNote);
+        var picturesNote = new Paragraph("Pictures only as illustration, still searching for a complete list of good pictures...");
+        picturesNote.getStyle().set("font-style", "italic");
+        picturesNote.getStyle().set("font-size", "0.8em");
+        holder.add(picturesNote);
 
-            holder.add(new H3("Board info"));
+        holder.add(new H3("Board info"));
 
-            holder.add(getLabelValue("Board type", boardModel.getBoardType().name()));
-            var formattedDate = boardModel.getReleaseDate().getMonth().getDisplayName(TextStyle.FULL, Locale.UK)
-                    + " " + boardModel.getReleaseDate().getYear();
-            holder.add(getLabelValue("Released", formattedDate));
-            holder.add(getLabelValue("Model", boardModel.getModel().name()));
-            holder.add(getLabelValue("Header version", boardModel.getHeaderVersion().getLabel()));
-            holder.add(getLabelValue("Release date", boardModel.getReleaseDate().toString()));
-            holder.add(getLabelValue("Board code(s)", String.join(", ", boardModel.getBoardCodes())));
-            holder.add(getLabelValue("SOC", boardModel.getSoc().name()
-                    + " / " + boardModel.getSoc().getInstructionSet().getLabel()));
-            holder.add(getLabelValue("CPU", boardModel.getNumberOfCpu()
-                    + "x " + boardModel.getCpu().getLabel()
-                    + " @ " + (boardModel.getVersionsProcessorSpeedInMhz().isEmpty() ? "" :
-                    boardModel.getVersionsProcessorSpeedInMhz().stream()
-                            .map(String::valueOf)
-                            .collect(Collectors.joining(", "))) + "Mhz"));
-            holder.add(getLabelValue("Memory in GB", boardModel.getVersionsMemoryInGb().isEmpty() ? "" :
-                    boardModel.getVersionsMemoryInGb().stream()
-                            .map(String::valueOf)
-                            .collect(Collectors.joining(", "))));
-            if (boardModel.usesRP1()) {
-                holder.add(getLabelValue("Uses RP1", new Anchor("https://datasheets.raspberrypi.com/rp1/rp1-peripherals.pdf", "Yes, click here for datasheet", AnchorTarget.BLANK)));
-            } else {
-                holder.add(getLabelValue("Uses RP1", "No"));
-            }
-            if (!boardModel.getRemarks().isEmpty()) {
-                var remarks = new VerticalLayout();
-                holder.add(remarks);
-                boardModel.getRemarks().forEach(r -> remarks.add(new Div(r)));
-            }
+        holder.add(getLabelValue("Board type", boardModel.getBoardType().name()));
+        var formattedDate = boardModel.getReleaseDate().getMonth().getDisplayName(TextStyle.FULL, Locale.UK)
+                + " " + boardModel.getReleaseDate().getYear();
+        holder.add(getLabelValue("Released", formattedDate));
+        holder.add(getLabelValue("Model", boardModel.getModel().name()));
+        holder.add(getLabelValue("Header version", boardModel.getHeaderVersion().getLabel()));
+        holder.add(getLabelValue("Release date", boardModel.getReleaseDate().toString()));
+        holder.add(getLabelValue("Board code(s)", String.join(", ", boardModel.getBoardCodes())));
+        holder.add(getLabelValue("SOC", boardModel.getSoc().name()
+                + " / " + boardModel.getSoc().getInstructionSet().getLabel()));
+        holder.add(getLabelValue("CPU", boardModel.getNumberOfCpu()
+                + "x " + boardModel.getCpu().getLabel()
+                + " @ " + (boardModel.getVersionsProcessorSpeedInMhz().isEmpty() ? "" :
+                boardModel.getVersionsProcessorSpeedInMhz().stream()
+                        .map(String::valueOf)
+                        .collect(Collectors.joining(", "))) + "Mhz"));
+        holder.add(getLabelValue("Memory in GB", boardModel.getVersionsMemoryInGb().isEmpty() ? "" :
+                boardModel.getVersionsMemoryInGb().stream()
+                        .map(String::valueOf)
+                        .collect(Collectors.joining(", "))));
+        if (boardModel.usesRP1()) {
+            holder.add(getLabelValue("Uses RP1", new Anchor("https://datasheets.raspberrypi.com/rp1/rp1-peripherals.pdf", "Yes, click here for datasheet", AnchorTarget.BLANK)));
+        } else {
+            holder.add(getLabelValue("Uses RP1", "No"));
+        }
+        if (!boardModel.getRemarks().isEmpty()) {
+            var remarks = new VerticalLayout();
+            holder.add(remarks);
+            boardModel.getRemarks().forEach(r -> remarks.add(new Div(r)));
+        }
 
-            holder.add(new H3("Header(s)"));
+        holder.add(new H3("Header(s)"));
 
-            if (boardModel.getHeaderVersion().getHeaderTypes() != null
-                    && !boardModel.getHeaderVersion().getHeaderTypes().isEmpty()) {
-                boardModel.getHeaderVersion().getHeaderTypes().forEach(hp -> {
-                    holder.add(new H4(hp.getLabel()));
-                    holder.add(new HeaderPinView(hp));
-                });
-                holder.add(new HeaderLegend());
-            }
-        });
+        if (boardModel.getHeaderVersion().getHeaderTypes() != null
+                && !boardModel.getHeaderVersion().getHeaderTypes().isEmpty()) {
+            boardModel.getHeaderVersion().getHeaderTypes().forEach(hp -> {
+                holder.add(new H4(hp.getLabel()));
+                holder.add(new HeaderPinView(hp));
+            });
+            holder.add(new HeaderLegend());
+        }
     }
 
     private HorizontalLayout getLabelValue(String label, String value) {
