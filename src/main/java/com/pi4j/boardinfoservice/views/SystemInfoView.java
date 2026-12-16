@@ -16,7 +16,6 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.server.Version;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootVersion;
 import org.springframework.boot.info.BuildProperties;
 
@@ -32,8 +31,8 @@ public class SystemInfoView extends VerticalLayout {
     private final ObjectProvider<BuildProperties> buildProperties;
     private final List<InfoLine> infoList = new ArrayList<>();
 
-    public SystemInfoView(@Autowired SystemInfoService systemInfoService,
-                          @Autowired Pi4JInfoService pi4JInfoService,
+    public SystemInfoView(SystemInfoService systemInfoService,
+                          Pi4JInfoService pi4JInfoService,
                           ObjectProvider<BuildProperties> buildProperties) {
         this.systemInfoService = systemInfoService;
         this.pi4JInfoService = pi4JInfoService;
