@@ -1,0 +1,36 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":dependencyDashboard"],
+  "timezone": "Europe/Brussels",
+  "schedule": ["before 7am on monday"],
+  "enabledManagers": ["maven"],
+  "prConcurrentLimit": 5,
+  "packageRules": [
+    {
+      "description": "Spring Boot parent: one PR per family",
+      "matchPackageNames": ["org.springframework.boot:spring-boot-starter-parent"],
+      "groupName": "Spring Boot"
+    },
+    {
+      "description": "Vaadin BOM and Maven plugin need the same version (both use the vaadin.version property)",
+      "matchPackageNames": ["com.vaadin:vaadin-bom", "com.vaadin:vaadin-maven-plugin"],
+      "groupName": "Vaadin"
+    },
+    {
+      "description": "springdoc modules share one version property",
+      "matchPackageNames": ["org.springdoc:*"],
+      "groupName": "springdoc"
+    },
+    {
+      "description": "Test-only dependencies in one PR",
+      "matchDepTypes": ["test"],
+      "groupName": "test dependencies"
+    },
+    {
+      "description": "Majors need a human decision: tick the box in the Dependency Dashboard",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    }
+  ],
+  "vulnerabilityAlerts": { "labels": ["security"], "schedule": ["at any time"] }
+}

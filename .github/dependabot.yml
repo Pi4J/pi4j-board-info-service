@@ -1,0 +1,14 @@
+version: 2
+updates:
+  # Only the GitHub Actions versions: Maven dependencies are handled by Renovate (renovate.json)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Brussels"
+    groups:
+      github-actions:
+        patterns: ["*"]
+    labels: ["dependencies", "github-actions"]

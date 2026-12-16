@@ -135,6 +135,21 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <!-- Writes META-INF/build-info.properties, shown on the system-information page -->
+                            <goal>build-info</goal>
+                        </goals>
+                        <configuration>
+                            <additionalProperties>
+                                <pi4j.version>${pi4j.version}</pi4j.version>
+                                <vaadin.version>${vaadin.version}</vaadin.version>
+                                <springdoc.version>${springdoc.version}</springdoc.version>
+                            </additionalProperties>
+                        </configuration>
+                    </execution>
+                </executions>
                 <!-- Clean build and startup time for Vaadin apps sometimes may exceed
                      the default Spring Boot's 30sec timeout.  -->
                 <configuration>
