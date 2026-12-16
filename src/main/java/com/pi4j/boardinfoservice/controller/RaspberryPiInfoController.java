@@ -34,7 +34,6 @@ public class RaspberryPiInfoController {
 
     public RaspberryPiInfoController(Pi4JInfoService pi4JInfoService) {
         this.pi4JInfoService = pi4JInfoService;
-        this.objectMapper = new JsonMapper();
         SimpleModule module = new SimpleModule();
         module.addSerializer(BoardModel.class, new BoardModelSerializer());
         module.addSerializer(HeaderVersion.class, new HeaderVersionSerializer());
@@ -45,7 +44,8 @@ public class RaspberryPiInfoController {
         module.addSerializer(Cpu.class, new CpuSerializer());
         module.addSerializer(PinFunction.class, new PinFunctionSerializer());
         module.addSerializer(InstructionSet.class, new InstructionSetSerializer());
-        objectMapper.registerModule(module);
+        // Jackson 3 mappers are immutable: modules are registered on the builder
+        this.objectMapper = JsonMapper.builder().addModule(module).build();
     }
 
     @GetMapping(path = "/board", produces = "application/json")
