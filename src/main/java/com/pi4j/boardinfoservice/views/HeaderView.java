@@ -29,7 +29,7 @@ public class HeaderView extends VerticalLayout implements HasUrlParameter<String
             return;
         }
         headerType = Arrays.stream(HeaderType.values())
-                .filter(b -> b.name().equalsIgnoreCase(parametersMap.get("name").get(0)))
+                .filter(b -> b.name().equalsIgnoreCase(parametersMap.get("name").getFirst()))
                 .findFirst();
         headerType.ifPresent(pins -> this.add(new HeaderPinView(pins)));
     }

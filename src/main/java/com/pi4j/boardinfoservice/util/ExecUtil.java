@@ -1,7 +1,7 @@
 package com.pi4j.boardinfoservice.util;
 
 import java.io.*;
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 
 public class ExecUtil {
 
@@ -39,7 +39,7 @@ public class ExecUtil {
             outputMessage = readStream(inputStream);
             errorMessage = readStream(errorStream);
 
-            finished = process.waitFor(30, TimeUnit.SECONDS);
+            finished = process.waitFor(Duration.ofSeconds(30));
             outputStream.flush();
             outputStream.close();
 

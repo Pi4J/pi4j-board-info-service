@@ -1,11 +1,9 @@
 package com.pi4j.boardinfoservice.controller;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonSerializer;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.module.SimpleModule;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 import com.pi4j.boardinfo.definition.*;
 import com.pi4j.boardinfo.model.HeaderPin;
 import com.pi4j.boardinfoservice.service.Pi4JInfoService;
@@ -16,8 +14,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.ValueSerializer;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -34,7 +34,7 @@ public class RaspberryPiInfoController {
 
     public RaspberryPiInfoController(Pi4JInfoService pi4JInfoService) {
         this.pi4JInfoService = pi4JInfoService;
-        this.objectMapper = new ObjectMapper();
+        this.objectMapper = new JsonMapper();
         SimpleModule module = new SimpleModule();
         module.addSerializer(BoardModel.class, new BoardModelSerializer());
         module.addSerializer(HeaderVersion.class, new HeaderVersionSerializer());
@@ -62,7 +62,7 @@ public class RaspberryPiInfoController {
             }
 
             return ResponseEntity.ok().body(objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(boards));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             logger.error("Error while parsing board model to JSON: {}", e.getMessage());
             return ResponseEntity.internalServerError().build();
         }
@@ -74,43 +74,43 @@ public class RaspberryPiInfoController {
         return board.map(boardModel -> {
             try {
                 return ResponseEntity.ok().body(objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(boardModel));
-            } catch (JsonProcessingException e) {
+            } catch (JacksonException e) {
                 logger.error("Error while parsing board model to JSON: {}", e.getMessage());
                 return ResponseEntity.internalServerError().build();
             }
         }).orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    static class BoardModelSerializer extends JsonSerializer<BoardModel> {
+    static class BoardModelSerializer extends ValueSerializer<BoardModel> {
         @Override
-        public void serialize(BoardModel value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
+        public void serialize(BoardModel value, JsonGenerator gen, SerializationContext serializers) {
             gen.writeStartObject();
-            gen.writeStringField("name", value.getName());
-            gen.writeStringField("label", value.getLabel());
-            gen.writeStringField("boardType", value.getBoardType().toString());
-            gen.writeArrayFieldStart("boardCodes");
+            gen.writeStringProperty("name", value.getName());
+            gen.writeStringProperty("label", value.getLabel());
+            gen.writeStringProperty("boardType", value.getBoardType().toString());
+            gen.writeArrayPropertyStart("boardCodes");
             for (String code : value.getBoardCodes()) {
                 gen.writeString(code);
             }
             gen.writeEndArray();
 
-            gen.writeObjectField("model", value.getModel());
-            gen.writeObjectField("headerVersion", value.getHeaderVersion());
-            gen.writeStringField("releaseDate", value.getReleaseDate().toString());
-            gen.writeObjectField("soc", value.getSoc());
-            gen.writeObjectField("cpu", value.getCpu());
-            gen.writeNumberField("numberOfCpu", value.getNumberOfCpu());
-            gen.writeArrayFieldStart("versionsProcessorSpeedInMhz");
+            gen.writePOJOProperty("model", value.getModel());
+            gen.writePOJOProperty("headerVersion", value.getHeaderVersion());
+            gen.writeStringProperty("releaseDate", value.getReleaseDate().toString());
+            gen.writePOJOProperty("soc", value.getSoc());
+            gen.writePOJOProperty("cpu", value.getCpu());
+            gen.writeNumberProperty("numberOfCpu", value.getNumberOfCpu());
+            gen.writeArrayPropertyStart("versionsProcessorSpeedInMhz");
             for (Integer speed : value.getVersionsProcessorSpeedInMhz()) {
                 gen.writeNumber(speed);
             }
             gen.writeEndArray();
-            gen.writeArrayFieldStart("versionsMemoryInKb");
+            gen.writeArrayPropertyStart("versionsMemoryInKb");
             for (Integer memory : value.getVersionsMemoryInKb()) {
                 gen.writeNumber(memory);
             }
             gen.writeEndArray();
-            gen.writeArrayFieldStart("remarks");
+            gen.writeArrayPropertyStart("remarks");
             for (String remark : value.getRemarks()) {
                 gen.writeString(remark);
             }
@@ -119,100 +119,100 @@ public class RaspberryPiInfoController {
         }
     }
 
-    static class PiModelSerializer extends JsonSerializer<PiModel> {
+    static class PiModelSerializer extends ValueSerializer<PiModel> {
         @Override
-        public void serialize(PiModel value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
+        public void serialize(PiModel value, JsonGenerator gen, SerializationContext serializers) {
             gen.writeStartObject();
-            gen.writeStringField("name", value.name());
-            gen.writeStringField("label", value.getLabel());
-            gen.writeStringField("description", value.getDescription());
+            gen.writeStringProperty("name", value.name());
+            gen.writeStringProperty("label", value.getLabel());
+            gen.writeStringProperty("description", value.getDescription());
             gen.writeEndObject();
         }
     }
 
-    static class HeaderVersionSerializer extends JsonSerializer<HeaderVersion> {
+    static class HeaderVersionSerializer extends ValueSerializer<HeaderVersion> {
         @Override
-        public void serialize(HeaderVersion value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
+        public void serialize(HeaderVersion value, JsonGenerator gen, SerializationContext serializers) {
             gen.writeStartObject();
-            gen.writeStringField("name", value.name());
-            gen.writeStringField("label", value.getLabel());
-            gen.writeStringField("description", value.getDescription());
-            gen.writeArrayFieldStart("headers");
+            gen.writeStringProperty("name", value.name());
+            gen.writeStringProperty("label", value.getLabel());
+            gen.writeStringProperty("description", value.getDescription());
+            gen.writeArrayPropertyStart("headers");
             for (HeaderType header : value.getHeaderTypes()) {
-                gen.writeObject(header);
+                gen.writePOJO(header);
             }
             gen.writeEndArray();
             gen.writeEndObject();
         }
     }
 
-    static class HeaderPinSerializer extends JsonSerializer<HeaderPin> {
+    static class HeaderPinSerializer extends ValueSerializer<HeaderPin> {
         @Override
-        public void serialize(HeaderPin value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
+        public void serialize(HeaderPin value, JsonGenerator gen, SerializationContext serializers) {
             gen.writeStartObject();
-            gen.writeNumberField("pinNumber", value.getPinNumber());
-            gen.writeStringField("pinType", value.getPinType().toString());
-            gen.writeObjectField("pinFunction", value.getPinFunction());
-            gen.writeStringField("name", value.getName());
-            gen.writeStringField("bcmNumber", value.getBcmNumber() == null ? "" : value.getBcmNumber().toString());
-            gen.writeStringField("wiringPinNumber", value.getWiringPiNumber() == null ? "" : value.getWiringPiNumber().toString());
-            gen.writeStringField("remark", value.getRemark());
+            gen.writeNumberProperty("pinNumber", value.getPinNumber());
+            gen.writeStringProperty("pinType", value.getPinType().toString());
+            gen.writePOJOProperty("pinFunction", value.getPinFunction());
+            gen.writeStringProperty("name", value.getName());
+            gen.writeStringProperty("bcmNumber", value.getBcmNumber() == null ? "" : value.getBcmNumber().toString());
+            gen.writeStringProperty("wiringPinNumber", value.getWiringPiNumber() == null ? "" : value.getWiringPiNumber().toString());
+            gen.writeStringProperty("remark", value.getRemark());
             gen.writeEndObject();
         }
     }
 
-    static class HeaderTypeSerializer extends JsonSerializer<HeaderType> {
+    static class HeaderTypeSerializer extends ValueSerializer<HeaderType> {
         @Override
-        public void serialize(HeaderType value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
+        public void serialize(HeaderType value, JsonGenerator gen, SerializationContext serializers) {
             gen.writeStartObject();
-            gen.writeStringField("name", value.name());
-            gen.writeStringField("label", value.getLabel());
-            gen.writeArrayFieldStart("pins");
+            gen.writeStringProperty("name", value.name());
+            gen.writeStringProperty("label", value.getLabel());
+            gen.writeArrayPropertyStart("pins");
             for (HeaderPin pin : value.getPins()) {
-                gen.writeObject(pin);
+                gen.writePOJO(pin);
             }
             gen.writeEndArray();
             gen.writeEndObject();
         }
     }
 
-    static class SocSerializer extends JsonSerializer<Soc> {
+    static class SocSerializer extends ValueSerializer<Soc> {
         @Override
-        public void serialize(Soc value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
+        public void serialize(Soc value, JsonGenerator gen, SerializationContext serializers) {
             gen.writeStartObject();
-            gen.writeStringField("name", value.name());
-            gen.writeObjectField("instructionSet", value.getInstructionSet());
+            gen.writeStringProperty("name", value.name());
+            gen.writePOJOProperty("instructionSet", value.getInstructionSet());
             gen.writeEndObject();
         }
     }
 
-    static class CpuSerializer extends JsonSerializer<Cpu> {
+    static class CpuSerializer extends ValueSerializer<Cpu> {
         @Override
-        public void serialize(Cpu value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
+        public void serialize(Cpu value, JsonGenerator gen, SerializationContext serializers) {
             gen.writeStartObject();
-            gen.writeStringField("name", value.name());
-            gen.writeStringField("label", value.getLabel());
+            gen.writeStringProperty("name", value.name());
+            gen.writeStringProperty("label", value.getLabel());
             gen.writeEndObject();
         }
     }
 
-    static class PinFunctionSerializer extends JsonSerializer<PinFunction> {
+    static class PinFunctionSerializer extends ValueSerializer<PinFunction> {
         @Override
-        public void serialize(PinFunction value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
+        public void serialize(PinFunction value, JsonGenerator gen, SerializationContext serializers) {
             gen.writeStartObject();
-            gen.writeStringField("name", value.name());
-            gen.writeStringField("label", value.getLabel());
-            gen.writeStringField("description", value.getDescription());
+            gen.writeStringProperty("name", value.name());
+            gen.writeStringProperty("label", value.getLabel());
+            gen.writeStringProperty("description", value.getDescription());
             gen.writeEndObject();
         }
     }
 
-    static class InstructionSetSerializer extends JsonSerializer<InstructionSet> {
+    static class InstructionSetSerializer extends ValueSerializer<InstructionSet> {
         @Override
-        public void serialize(InstructionSet value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
+        public void serialize(InstructionSet value, JsonGenerator gen, SerializationContext serializers) {
             gen.writeStartObject();
-            gen.writeStringField("name", value.name());
-            gen.writeStringField("label", value.getLabel());
+            gen.writeStringProperty("name", value.name());
+            gen.writeStringProperty("label", value.getLabel());
             gen.writeEndObject();
         }
     }
