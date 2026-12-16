@@ -14,7 +14,11 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.server.Version;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.SpringBootVersion;
+import org.springframework.boot.info.BuildProperties;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,12 +29,15 @@ public class SystemInfoView extends VerticalLayout {
 
     private final SystemInfoService systemInfoService;
     private final Pi4JInfoService pi4JInfoService;
+    private final ObjectProvider<BuildProperties> buildProperties;
     private final List<InfoLine> infoList = new ArrayList<>();
 
     public SystemInfoView(@Autowired SystemInfoService systemInfoService,
-                          @Autowired Pi4JInfoService pi4JInfoService) {
+                          @Autowired Pi4JInfoService pi4JInfoService,
+                          ObjectProvider<BuildProperties> buildProperties) {
         this.systemInfoService = systemInfoService;
         this.pi4JInfoService = pi4JInfoService;
+        this.buildProperties = buildProperties;
 
         setSpacing(false);
 
@@ -79,6 +86,21 @@ public class SystemInfoView extends VerticalLayout {
             infoList.add(new InfoLine(InfoLineType.JAVA, "Vendor", board.getJavaInfo().getVendor()));
             infoList.add(new InfoLine(InfoLineType.JAVA, "Vendor Version", board.getJavaInfo().getVendorVersion()));
 
+            var build = buildProperties.getIfAvailable();
+            if (build != null) {
+                infoList.add(new InfoLine(InfoLineType.APPLICATION, "Name", build.getName()));
+                infoList.add(new InfoLine(InfoLineType.APPLICATION, "Version", build.getVersion()));
+                infoList.add(new InfoLine(InfoLineType.APPLICATION, "Built", build.getTime()));
+            } else {
+                infoList.add(new InfoLine(InfoLineType.APPLICATION, "Version", "unknown (no build info, run via the Maven build)"));
+            }
+            infoList.add(new InfoLine(InfoLineType.FRAMEWORKS, "Spring Boot", SpringBootVersion.getVersion()));
+            infoList.add(new InfoLine(InfoLineType.FRAMEWORKS, "Vaadin", Version.getFullVersion()));
+            if (build != null) {
+                infoList.add(new InfoLine(InfoLineType.FRAMEWORKS, "Pi4J", build.get("pi4j.version")));
+                infoList.add(new InfoLine(InfoLineType.FRAMEWORKS, "springdoc", build.get("springdoc.version")));
+            }
+
             var memory = systemInfoService.getJvmMemory();
             infoList.add(new InfoLine(InfoLineType.JVM_MEMORY, "Free (MB)", memory.getFreeInMb()));
             infoList.add(new InfoLine(InfoLineType.JVM_MEMORY, "Max (MB)", memory.getMaxInMb()));
@@ -115,6 +137,8 @@ public class SystemInfoView extends VerticalLayout {
         BOARD("Board"),
         OS("Operating System"),
         JAVA("Java"),
+        APPLICATION("Application"),
+        FRAMEWORKS("Frameworks"),
         JVM_MEMORY("JVM Memory"),
         BOARD_READING("Board Reading"),
         PI4J_CONTEXT("Pi4J Context");
