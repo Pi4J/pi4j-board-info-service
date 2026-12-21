@@ -21,7 +21,7 @@
 
         <!-- Dependencies -->
         <pi4j.version>4.0.2</pi4j.version>
-        <springdoc.version>3.0.3</springdoc.version>
+        <springdoc.version>3.3.0</springdoc.version>
         <vaadin.version>25.3.4</vaadin.version>
 
         <!-- OpenRewrite (code migrations, run by .github/workflows/openrewrite.yml) -->
